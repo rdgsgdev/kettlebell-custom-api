@@ -1,0 +1,17 @@
+{
+  "name": "kettlebell-custom-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Supabase backend (Postgres schema, RLS, Edge Functions) for KBC – Kettlebell Coach.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "functions:typecheck": "supabase functions deno check supabase/functions",
+    "db:push": "supabase db push",
+    "db:reset": "supabase db reset",
+    "functions:deploy": "supabase functions deploy ai-exercise && supabase functions deploy import",
+    "secrets:set": "echo 'Set secrets with: supabase secrets set PERPLEXITY_API_KEY=...'"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}

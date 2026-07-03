@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Supabase
+supabase/.branches
+supabase/.temp
+
+# Env / secrets — NEVER commit
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
