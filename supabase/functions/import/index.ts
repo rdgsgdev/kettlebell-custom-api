@@ -150,8 +150,10 @@ Deno.serve(async (req) => {
           category: ex.category ?? 'strength',
           description: ex.description ?? null,
           video_url: ex.videoUrl ?? null,
-          created_at: ex.createdAt ?? new Date().toISOString(),
-          updated_at: ex.updatedAt ?? new Date().toISOString(),
+          // Let Postgres default created_at/updated_at to now(). We must NOT
+          // echo the legacy client timestamps: pullAll() filters by
+          // updated_at > last_pull_at, so a stale updated_at would make the
+          // imported row invisible to the next pull.
         },
         { onConflict: 'id' },
       );
@@ -192,8 +194,7 @@ Deno.serve(async (req) => {
           user_id: userId,
           name: tpl.name ?? '',
           alarm_minutes: tpl.alarmMinutes ?? null,
-          created_at: tpl.createdAt ?? new Date().toISOString(),
-          updated_at: tpl.updatedAt ?? new Date().toISOString(),
+          // created_at/updated_at default to now() — see exercises comment above.
         },
         { onConflict: 'id' },
       );
