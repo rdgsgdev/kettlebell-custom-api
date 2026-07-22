@@ -16,8 +16,8 @@ major_version = 15
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:8080"
-additional_redirect_urls = ["https://127.0.0.1:8080"]
+site_url = "https://kettlebell-custom-frontend.onrender.com"
+additional_redirect_urls = ["https://kettlebell-custom-frontend.onrender.com/**"]
 jwt_expiry = 3600
 enable_signup = true
 
@@ -30,4 +30,7 @@ enable_confirmations = false
 verify_jwt = true
 
 [functions.import]
+verify_jwt = true
+
+[functions.ai-chat]
 verify_jwt = true
