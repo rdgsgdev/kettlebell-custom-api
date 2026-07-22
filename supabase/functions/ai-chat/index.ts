@@ -167,6 +167,16 @@ function sanitize(raw: any): AIChatResponse {
   };
 }
 
+/**
+ * Graceful fallback: if the AI didn't return valid JSON (common on
+ * conversational follow-ups where it just replies in prose), treat the raw
+ * content as a plain-text reply rather than erroring. The user still gets a
+ * useful response; only structured artifacts (template/exercises) are skipped.
+ */
+function sanitizePlainText(content: string): AIChatResponse {
+  return { reply: content.trim() || 'Sorry, I had trouble responding. Try again.' };
+}
+
 function buildContextBlock(ctx: ChatContext | undefined): string {
   if (!ctx) return 'No user context available.';
   const lines: string[] = [];
@@ -233,13 +243,24 @@ async function callPerplexity(
     .replace(/\s*```$/, '')
     .trim();
 
+  // Try strict JSON, then extract the first {...} object, then fall back to
+  // treating the whole response as a plain-text reply. The fallback handles
+  // conversational turns where the AI replies in prose instead of JSON — that
+  // previously caused a ⚠️ "Could not parse AI response as JSON" error.
   let parsed: any;
   try {
     parsed = JSON.parse(jsonStr);
   } catch {
     const match = jsonStr.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Could not parse AI response as JSON');
-    parsed = JSON.parse(match[0]);
+    if (match) {
+      try {
+        parsed = JSON.parse(match[0]);
+      } catch {
+        return sanitizePlainText(content);
+      }
+    } else {
+      return sanitizePlainText(content);
+    }
   }
   return sanitize(parsed);
 }
