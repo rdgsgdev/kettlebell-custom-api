@@ -20,7 +20,7 @@
 // ~1.5k tokens, history capped at 10 turns by the client. ~$0.002/turn.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const VALID_BLOCK_TYPES = ['starter', 'emom', 'finisher', 'mobility', 'stretching'] as const;
+const VALID_BLOCK_TYPES = ['starter', 'emom', 'finisher', 'mobility', 'stretching', 'juarez'] as const;
 const VALID_REP_MODES = ['bilateral', 'unilateral', 'unilateral-fr'] as const;
 const VALID_CATEGORIES = ['strength', 'cardio', 'flexibility', 'balance'] as const;
 const VALID_MUSCLES = [
@@ -60,19 +60,21 @@ Respond with ONLY a valid JSON object — no markdown, no code fences, no prose 
     "name": "short workout name",
     "blocks": [
       {
-        "type": "starter" | "emom" | "finisher" | "mobility" | "stretching",
+        "type": "starter" | "emom" | "finisher" | "mobility" | "stretching" | "juarez",
         "items": [
           {
             "exerciseName": "Two-Hand Swing",   // use existing exercise names from context when possible
             "repMode": "bilateral" | "unilateral" | "unilateral-fr",
             "reps": 10,
-            "sets": 3,            // optional — omit for single-set/emom work
+            "sets": 3,            // optional — omit for single-set/emom/juarez work
             "weight": 24,         // kg — use a weight consistent with the user's bells; 0 for bodyweight
             "restTime": 60,       // seconds of rest after this item
             "durationSeconds": 30 // optional — for time-based work instead of reps
           }
         ],
         "emomMinutes": 20,        // ONLY when type is "emom" — total EMOM minutes
+        "juarezStartingReps": 10, // ONLY when type is "juarez" — starting rep count (determines total rounds)
+        "juarezSuperset": false,  // ONLY when type is "juarez" — true = 2 exercises alternate per round
         "customLabel": "Warm-up", // OPTIONAL — override the block's display label
         "customColor": "#60A5FA"  // OPTIONAL — hex color for the block
       }
@@ -89,7 +91,7 @@ Respond with ONLY a valid JSON object — no markdown, no code fences, no prose 
     }
   ],
   "customBlockDefs": [            // OPTIONAL — new block types to make available in the editor
-    { "label": "Complex", "color": "#A78BFA", "baseType": "standard" | "emom" }
+    { "label": "Complex", "color": "#A78BFA", "baseType": "standard" | "emom" | "juarez" }
   ]
 }
 
@@ -100,6 +102,7 @@ Rules:
 - Prefer exercises already in the user's library (listed in context). Only invent new ones when necessary and add them to "exercises".
 - Keep workouts realistic: 3-6 blocks, each with sensible reps/weight/rest for the user's goals and bell weight.
 - For EMOM blocks, set type "emom", include emomMinutes, and list the exercise(s) that cycle each minute.
+- For Juarez Valley blocks: set type "juarez", include juarezStartingReps (e.g. 10 or 20) and juarezSuperset (true for 2 exercises). List 1 or 2 exercises only. Do NOT set reps on items — the app computes them automatically from the pyramid sequence (20→1, 19→2, 18→3...). Set restTime on each item for the rest between rounds.
 - "reply" is always required, even when you also return a template. Explain what you built and why.
 - If the user isn't asking for a workout, just reply conversationally (no template/exercises keys).`;
 
@@ -120,6 +123,8 @@ function sanitizeTemplate(raw: any): any | undefined {
       type,
       items,
       emomMinutes: type === 'emom' && b?.emomMinutes != null ? Math.max(1, Math.round(Number(b.emomMinutes))) : undefined,
+      juarezStartingReps: type === 'juarez' && b?.juarezStartingReps != null ? Math.max(2, Math.round(Number(b.juarezStartingReps))) : undefined,
+      juarezSuperset: type === 'juarez' ? !!b?.juarezSuperset : undefined,
       customLabel: typeof b?.customLabel === 'string' ? b.customLabel : undefined,
       customColor: typeof b?.customColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(b.customColor) ? b.customColor : undefined,
     };
@@ -153,7 +158,7 @@ function sanitizeBlockDefs(raw: any): any[] | undefined {
   const out = raw.map((d: any) => ({
     label: String(d?.label ?? '').trim() || 'Custom',
     color: typeof d?.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(d.color) ? d.color : '#FF6B35',
-    baseType: d?.baseType === 'emom' ? 'emom' : 'standard',
+    baseType: d?.baseType === 'emom' ? 'emom' : d?.baseType === 'juarez' ? 'juarez' : 'standard',
   }));
   return out.length ? out : undefined;
 }
