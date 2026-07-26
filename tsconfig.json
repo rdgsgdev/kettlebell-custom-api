@@ -9,8 +9,15 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
     "noEmit": true,
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "types": []
   },
-  "include": ["shared/**/*.ts", "supabase/functions/**/*.ts"]
+  "include": [
+    "shared/**/*.ts",
+    "supabase/functions/**/*.ts"
+  ],
+  "extends": "expo/tsconfig.base"
 }
